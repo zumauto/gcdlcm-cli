@@ -1,8 +1,10 @@
 package main
 
 import (
+	"bytes"
 	"errors"
 	"math"
+	"strings"
 	"testing"
 )
 
@@ -107,5 +109,52 @@ func TestParseValuesRejectsText(t *testing.T) {
 func TestParseValuesEmpty(t *testing.T) {
 	if _, err := ParseValues(nil); !errors.Is(err, ErrNoValues) {
 		t.Fatalf("ParseValues(nil) error = %v, want ErrNoValues", err)
+	}
+}
+
+func TestRunBoth(t *testing.T) {
+	var out, errBuf bytes.Buffer
+	code := run([]string{"12", "18", "24"}, &out, &errBuf)
+	if code != 0 {
+		t.Fatalf("exit code = %d, want 0 (stderr %q)", code, errBuf.String())
+	}
+	if out.String() != "gcd 6\nlcm 72\n" {
+		t.Errorf("output = %q", out.String())
+	}
+}
+
+func TestRunLcmOnly(t *testing.T) {
+	var out, errBuf bytes.Buffer
+	code := run([]string{"-only", "lcm", "4", "6", "10"}, &out, &errBuf)
+	if code != 0 {
+		t.Fatalf("exit code = %d, want 0", code)
+	}
+	if out.String() != "lcm 60\n" {
+		t.Errorf("output = %q", out.String())
+	}
+}
+
+func TestRunBadInteger(t *testing.T) {
+	var out, errBuf bytes.Buffer
+	code := run([]string{"12", "nope"}, &out, &errBuf)
+	if code != 2 {
+		t.Fatalf("exit code = %d, want 2", code)
+	}
+	if !strings.Contains(errBuf.String(), "bad integer") {
+		t.Errorf("stderr = %q", errBuf.String())
+	}
+}
+
+func TestRunZeroList(t *testing.T) {
+	var out, errBuf bytes.Buffer
+	if code := run([]string{"0", "5"}, &out, &errBuf); code != 1 {
+		t.Fatalf("exit code = %d, want 1", code)
+	}
+}
+
+func TestRunUnknownMode(t *testing.T) {
+	var out, errBuf bytes.Buffer
+	if code := run([]string{"-only", "nope", "6"}, &out, &errBuf); code != 2 {
+		t.Fatalf("exit code = %d, want 2", code)
 	}
 }
